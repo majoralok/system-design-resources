@@ -1,0 +1,667 @@
+building blocks
+by some order of magnitude / increases by a factor of ten or more / linearly scale with increasing demands
+use off-the-shelf components
+strict consistency / strict consistency / durability target / privacy and regulatory requirements
+handle ten times more load / be bogged down
+
+Remote procedure calls (RPCs): an interprocess communication protocol / RPC spans the transport and application layers
+The responsibilities of RPC runtime also include retransmission, acknowledgment, and encryption
+The RPC method is similar to calling a local procedure, except that the called procedure is usually executed in a different process and on a different computer.
+------------------------------------------------------------------------------------------------------------------------
+Consistency Models:
+    Eventual consistency (Weakest consistency) -> Causal consistency -> Sequential consistency -> Strict consistency / linearizability (Strongest consistency)
+
+1. Eventual consistency ensures high availability
+2. Causal consistency works by categorizing operations into dependent operations (causally-related operations) and independent operations / cause-and-effect relationship
+3. Sequential consistency preserves the ordering specified by each client's program.
+4. Strict consistency is the strongest consistency model. synchronous replication is one of the ingredients for achieving strong consistency, though it in itself is not sufficient. We might need consensus algorithms such as Paxos and Raft to achieve strong consistency.
+   Linearizability affects the system's availability, which is why it's not always used. Applications with strong consistency requirements use techniques like quorum-based replication to increase the system's availability.
+
+ACID: Atomicity, Consistency, Isolation, and Durability
+CAP theorem: Consistency, Availability, and Partition Tolerance
+------------------------------------------------------------------------------------------------------------------------
+Failure Models:
+Fail-stop (Easy to deal with) -> Crash -> Omission failures -> Temporal failures -> Byzantine failures  (Hard to deal with)
+
+Fault tolerance techniques:
+    Replication: One of the most widely-used techniques is replication-based fault tolerance
+    Checkpointing: a technique that saves the system's state in stable storage when the system state is consistent
+                   When a failure occurs in the system, we can get the last computed data from the previous checkpoint and start working from there.
+
+Application servers primarily provide dynamic content, whereas web servers mostly serve static content to the client, which is mostly a web browser.
+------------------------------------------------------------------------------------------------------------------------
+commodity servers
+a coarse-grained estimation / reasonable upper bounds
+incoming data / outgoing data
+bandwidth is measured in bits per second
+
+To mitigate this issue, each cached record comes with an expiration time called time-to-live (TTL)
+
+Algorithms of load balancers
+    - Round-robin scheduling: a repeating sequential manner
+    - Weighted round-robin
+    - Least connections
+    - Least response time
+    - IP hash
+    - URL hash
+------------------------------------------------------------------------------------------------------------------------
+anomalies (like dirty reads, dirty writes, read skew, lost updates, write skew, and phantom reads)
+semi-structured and unstructured data / document databases are structureless
+
+NoSQL:
+    - Key-value database: Amazon DynamoDB, Redis, and Memcached DB
+                          Primary key = Partition key + Sort key
+    - Document database: MongoDB and Google Cloud Firestore
+                         XML, JSON, BSON / composed of a hierarchical tree data structure
+    - Graph database: Neo4J, OrientDB, and InfiniteGraph
+    - Columnar database: Cassandra, HBase, Hypertable, and Amazon SimpleDB
+                         store data in columns instead of rows
+                         efficient for a large number of aggregation and data analytics queries
+
+Drawbacks of NoSQL databases:
+    - Lack of standardization
+    - Consistency
+      We won't have strong data integrity, like primary and referential integrity in a relational database
+      Data might not be strongly consistent but slowly converging using a weak model like eventual consistency
+
+Replication:
+   - Synchronous replication
+   - Asynchronous replication
+Data replication models:
+   - Single leader or primary-secondary replication
+         Primary-secondary replication methods
+             > Statement-based replication
+             > Write-ahead log (WAL) shipping
+             > Logical (row-based) log replication
+   - Multi-leader replication
+         Handle conflicts
+             > Conflict avoidance
+             > Last-write-wins: clock synchronization / clock skew
+             > Custom logic
+   - Peer-to-peer or leaderless replication
+        Quorums: w + r > n
+
+Data partitioning (or sharding)
+   - Vertical sharding
+        > used to increase the speed of data retrieval from a table consisting of columns with very wide text or a binary large object (blob)
+   - Horizontal sharding
+        > divide a table into multiple tables by splitting data row-wise
+        > suitable to automate even under dynamic conditions
+            - Key-range based sharding: The data routing logic uses the partition key at the application tier to map queries specified for a database shard
+                Advantages:
+                    > range-query-based scheme is easy to implement.
+                    > Range queries can be performed using the partitioning keys, and those can be kept in partitions in sorted order.
+                Disadvantages:
+                    > Range queries can't be performed using keys other than the partitioning key.
+                    > If keys aren't selected properly, some nodes may have to store more data due to an uneven distribution of the traffic.
+            - Hash based sharding
+                Advantages:
+                    > Keys are uniformly distributed across the nodes.
+                Disadvantages:
+                    > We can't perform range queries with this technique. Keys will be spread over all partitions.
+Consistent hashing
+   - Advantages:
+      > It's easy to scale horizontally.
+      > It increases the throughput and improves the latency of the application.
+   - Disadvantages:
+      > Randomly assigning nodes in the ring may cause non-uniform distribution.
+Re-balance the partitions
+   - Avoid hash mod n
+   - Fixed number of partitions:
+      > create a higher number of partitions than the nodes
+      > very important to choose the right number of partitions
+      > used in Elasticsearch, Riak
+   - Dynamic partitioning
+      > when the size of a partition reaches the threshold, it’s split equally into two partitions
+      > used in HBase and MongoD
+   - Partition proportionally to nodes
+      > the number of partitions is proportionate to the number of nodes, which means every node has fixed partitions
+      > used by Cassandra and Ketama
+Partitioning and secondary indexes
+   Secondary indexes are the records that aren't identified by primary keys but are just a way of searching for some value.
+      - Partition secondary indexes by document: local index
+      - Partition secondary indexes by the term: global index
+Request routing
+   service discovery
+
+ZooKeeper: a separate management server
+Whenever there's a change in the partitioning, or a node is added or removed, ZooKeeper gets updated and notifies the routing tier about the change.
+HBase, Kafka and SolrCloud use ZooKeeper
+
+disadvantages of a distributed database:
+    - data is required from multiple sites, which takes more time than expected
+    - operations such as joins need to reconstruct complete relations by carefully fetching data
+    - difficult to maintain consistency of data across sites
+    - Updates and backups in distributed databases take time to synchronize data
+hotspots
+------------------------------------------------------------------------------------------------------------------------
+hardware failures and network congestion
+
+Content consistency in CDN:
+   - Periodic polling: time-to-refresh (TTR)
+   - Time-to-live (TTL)
+   - Leases: lease denotes the time interval for which the origin server agrees to notify the proxy server if there’s any change in the data
+             lease renewal / expiration of the lease /  lease duration (adaptive lease)
+------------------------------------------------------------------------------------------------------------------------
+Sequencer / globally unique IDs
+we need a unique ID generator that acts as a primary key in a distributed setting—for example, a horizontally-sharded table.
+
+First solution: UUID: 128-bit number
+                    Cons: Using 128-bit numbers as primary keys makes the primary-key indexing slower, which results in slow inserts.
+                          A workaround might be to interpret an ID as a hex string instead of a number.
+                          might not be monotonically increasing
+                          can't claim UUID to be deterministically unique / a chance of duplication
+Second solution: using a database: auto-increment feature / modify the conventional auto-increment feature that increments by one to m
+                                   difficult to scale for multiple data centers
+Third solution: using a range handler
+                    Pros: scalable, available, and yields user IDs that have no duplicates.
+                          maintain this range in 64 bits, which is numeric.
+                    Cons: lose a significant range when a server dies
+
+two types of physical clocks available in a computer:
+    - the time-of-day clock
+       > lower resolution in comparison to monotonic counters
+       > Network Time Protocol (NTP) can move the clock forward or backward, so it's not always monotonic.
+       > It may or may not incorporate leap seconds
+    - monotonic counters
+       > usually have higher resolution than time-of-day clocks
+       > should be used for the duration between two events rather than for the time.
+       > These aren't meaningful across different nodes.
+       > NTP might adjust it without violating monotonicity.
+       > NTP can only speed up or slow down the counter rate of change by up to 0.05%.
+
+Physical clocks drift over time due to many reasons: Temperature differences / The equipment's age / Manufacturing defects / Virtualized clocks
+physical clocks are unreliable. For such clocks, the error can be 17 seconds per day. In a distributed environment, the clocks won't remain synced.
+no matter how often we synchronize these clocks with each other or other clocks with accurate measurement methods, there will always be skew between the various clocks involved in a distributed system.
+
+The Network Time Protocol (NTP) is a networking protocol for clock synchronization between computer systems over packet-switched, variable-latency data networks.
+NTP intends to synchronize all participating computers within a few milliseconds of Coordinated Universal Time (UTC). It mitigates the effects of variable network latency.
+
+4th solution: Use UNIX time stamps
+    - Pros: simple, scalable, and easy to implement. It also enables multiple servers to handle concurrent requests
+    - Cons: For two concurrent events, the same time stamp is returned and the same ID can be assigned to them. This way, the IDs are no longer unique.
+5th solution: Twitter Snowflake
+    - Pros: Twitter Snowflake uses the time stamp as the first component. Therefore, they’re time sortable. The ID generator is highly available as well.
+    - Cons: IDs generated in a dead period are a problem.
+            Another weak point of this system is its reliance on time
+6th solution: Using logical clocks (Lamport and vector clocks) that need monotonically increasing identifiers for events.
+    - Lamport clocks
+        >  Cons: can't simply compare two clock values on any server to infer happened-before relationship
+    - Vector clocks
+        > Pros: maintain causal history—that is, all information about the happened-before relationships of events
+7th solution: TrueTime API: Google’s TrueTime API in Spanner / reports an interval of time
+                            Google deploys a GPS receiver or atomic clock in each data center, and clocks are synchronized within about 7 ms
+    - Pros: We're able to generate a globally unique 64-bit identifier. The causality of events is maintained. The approach is scalable and highly available.
+    - Cons: If two intervals overlap, then we’re unsure in what order A and B occurred.
+            Spanner is expensive because it ensures high database consistency
+------------------------------------------------------------------------------------------------------------------------
+Data versioning
+
+version history / requires a reconciliation effort
+
+To handle inconsistency, we need to maintain causality between the events:
+    - using the timestamps and update all conflicting values with the value of the latest request
+      But time isn’t reliable in a distributed system, so we can’t use it as a deciding factor
+    - Another approach is by using vector clocks.
+      A vector clock is a list of (node, counter) pairs. There's a single vector clock for every version of an object.
+      If two objects have different vector clocks, we're able to tell whether they're causally related or not.
+      > This process of resolving conflicts is comparable to how it’s done in Git
+
+network partitions or multiple server failures
+Clock Truncation strategy to store a timestamp with each (node, counter) pair to show when the data item was last updated by the node.
+                             Vector clock pairs are purged when the number of (node, counter) pairs exceeds a predetermined threshold
+                             Because the descendant linkages can't be precisely calculated, this truncation approach can lead to a lack of efficiency in reconciliation.
+
+configurable service / coordinator
+Two ways for a client to select a node:
+    - route the request to a generic load balancer.
+    - use a partition-aware client library that routes requests directly to the appropriate coordinator nodes.
+
+use a consistency protocol similar to those used in quorum systems (r + w > n)
+
+Handle temporary failures:
+    - easily affected by the network outage -> use a sloppy quorum instead of strict quorum membership
+                                               In the sloppy quorum, the first n healthy nodes from the preference list handle all read and write operations.
+    - Hinted Handoff: ensure that reads and writes are fulfilled if a node faces temporary failure.
+
+Handle permanent failures:
+    - The Merkle tree is a mechanism to implement anti-entropy, which means to keep all the data consistent.
+      It reduces data transmission for synchronization and the number of discs accessed during the anti-entropy process.
+         >  There's no need for synchronization if, for example, the hash values of two trees' roots are the same and their leaf nodes are also the same.
+
+Promote membership in the ring to detect failures
+    - Planned commissioning and decommissioning of nodes results in membership changes.
+    - A gossip-based protocol also maintains an eventually consistent view of membership.
+------------------------------------------------------------------------------------------------------------------------
+Blob store is a storage solution for unstructured data.
+blob (binary large object)
+write once, read many (WORM)
+Google Cloud Storage / Amazon S3 or Amazon Simple Storage Service / Facebook's Tectonic Filesystem
+blob store is a read-intensive store
+access privileges
+a backup or shadow server in place of a manager node
+checkpointing: take snapshots of the data at different time intervals
+
+These are the two levels of replication:
+    - Synchronous replication within a storage cluster.
+    - Asynchronous replication across data centers and regions.
+------------------------------------------------------------------------------------------------------------------------
+throughput (megabits per second) and latency (round-trip time)
+We embed logging or monitoring code in our applications, called Code Instrumentation, to collect information of interest
+
+drawbacks of  monitoring tool
+   - sends its metrics to the monitoring system, resulting in a heavy traffic load on the infrastructure
+   - We must also install daemons on each of these targets to send metrics to the monitoring server, which requires additional work.
+
+Pull-based approach avoids overloading the network traffic by fetching the data itself.
+
+Restrain the log size:
+   - sampling: use a sampler service that only logs a smaller set of messages from a larger chunk / selectively pick a representative data set
+   - categorization: production logs are set to print messages with the severity of WARNING, ERROR and FATAL/CRITICAL
+
+Logging is an I/O-intensive operation
+Cold storages are low-cost storages where archived data is kept.
+Correctly ordering the log in a chronological (or causal) order simplifies log analyses.
+------------------------------------------------------------------------------------------------------------------------
+Bandwidth estimation: Incoming traffic / Outgoing traffic
+Indexing in a Distributed Search
+    - fuzzy search: approximate string matching rather than exact matching
+    - An inverted index is a HashMap-like data structure that employs a document-term matrix
+      terms: Frequently occurring words / document-term matrix maintains a term-level index
+         > Advantages of using an inverted index
+             - facilitates full-text searches
+         > Disadvantages of using an inverted index
+             - storage overhead
+             - Maintenance costs (processing) on adding, updating, or deleting a document
+
+search engine optimization (SEO) schemes
+
+offline phase involves data crawling and indexing in which the user has to do nothing
+online phase consists of searching for results against the search query by the use
+
+The two most common techniques used for data partitioning in distributed indexing are these below:
+    - Document partitioning
+    - Term partitioning
+
+periodic heartbeats / colocation (both searching and indexing are performed on the same node)
+Parallel indexing and searching, where both of these processes are colocated on the same nodes.
+
+Replication factor and replica distribution
+    - Generally, a replication factor of three is enough
+    - One of the three nodes becomes the primary node, while the other two are replicas.
+
+downsides / resource-intensive operations
+MapReduce framework: Cluster manager / Mappers / Reducers
+------------------------------------------------------------------------------------------------------------------------
+A cache is a temporary data storage that can serve data faster by keeping data entries in memory.
+cache hit / cache miss
+
+A distributed cache is a caching system where multiple cache servers coordinate to store frequently accessed data
+Caches use the locality of reference principle
+
+Writing policies:
+    - Write-through cache: ensures strong consistency between the database and the cache
+    - Write-back cache: have small writing latency
+    - Write-around cache: such a strategy isn’t favorable for reading recently updated data
+Eviction policies: replace less frequently accessed data with most frequently accessed data
+    - Least recently used (LRU)
+    - Most recently used (MRU)
+    - Least frequently used (LFU)
+    - Most frequently used (MFU)
+Cache invalidation: Certain cached data may get outdated / remove stale or outdated entries from the cache / time-to-live (TTL) value
+    - Active expiration
+    - Passive expiration
+Storage mechanism
+    - Hash function
+        > Identify the cache server in a distributed cache to store and retrieve data.
+        > Locate cache entries inside each cache server.
+    - doubly linked list
+        > bloom filters
+    - dedicated cache servers
+        > There's flexibility in terms of hardware choices for each functionality.
+        > It’s possible to scale web/application servers and cache servers separately.
+    - Co-located cache
+        > the reduction in CAPEX and OPEX of extra hardware
+Cache client
+
+Maintain cache servers list
+    - Solution 1: have a configuration file in each of the service hosts
+                  configuration service can be updated through a push service by any DevOps tool
+                  have to be manually updated and deployed through some DevOps tools
+    - Solution 2: store the configuration file in a centralized location
+                  still need to manually update the configuration file and monitor the health of each server
+    - Solution 3: An automatic way of handling the issue is to use a configuration service that continuously monitors the health of the cache servers.
+                  In addition to that, the cache clients will get notified when a new cache server is added to the cluster.
+                  Finally, the cache clients obtain the list of cache servers from the configuration service.
+
+We used consistent hashing. Finding a key under this algorithm requires a time complexity of O(log(N)), where N represents the number of cache shards.
+The LRU eviction approach uses a constant time to access and update cache entries in a doubly linked list.
+Adding replicas reduces the load on hot shards. Another way to handle the hotkeys problem is to do further sharding within the range of those keys.
+
+But synchronous writing for strong consistency in different data centers has a serious performance implication that isn’t welcomed in caching systems.
+    We usually use asynchronous replication across data centers.
+
+In the case of caching, the asynchronous mode is favored for improved performance.
+   Consequently, our caching system suffers from inconsistencies.
+   Alternatively, strong consistency comes from synchronous writing,
+   but this increases the overall latency, and the performance takes a hit.
+
+locking mechanisms: A mechanism by which access to shared data is limited to a single thread only. Thus achieving synchronization.
+   - Limited locking: In this strategy, only specific sections of the entire data structure will be locked.
+   - Offline eviction: only the required changes will be recorded while performing different operations until it’s necessary to commit the changes
+   - Lock-free implementation
+
+Memcached versus Redis
+Memcached:
+   - Both the key and the value are strings
+   - each server follows the shared-nothing architecture (servers are unaware of each other, and there's no synchronization, data sharing, and communication between the servers)
+   - achieve almost a deterministic query speed (O(1)) serving millions of keys per second
+
+Redis:
+   - can be used as a cache, database, and message broker
+   - built-in replication mechanism, automatic failover, and different levels of persistence
+   - doesn't provide strong consistency due to the use of asynchronous replication.
+   - built-in cluster support: Redis Sentinel
+   - Redis client-server communication with pipelining: Pipelining is the process of combining multiple requests from the client side without waiting for a response from the server.
+   - Redis provides persistence by properties like append only file (AOF) and Redis database (RDB) snapshot.
+   - supports data types like strings, sorted sets, hash maps, bitmaps, and hyper logs
+   - Redis runs as a single process using one core
+   - Geospatial support
+
+Redis can store small data items efficiently. Memcached can be the right choice for file sizes above 100 K
+To summarize, Memcached is preferred for smaller, simpler read-heavy systems,
+   whereas Redis is useful for systems that are complex and are both read- and write-heavy.
+------------------------------------------------------------------------------------------------------------------------
+pub-sub system
+Publish-subscribe messaging, often known as pub-sub messaging, is an asynchronous service-to-service communication
+
+Use cases of pub-sub:
+   - Improved performance: The pub-sub system enables push-based distribution
+   - Handling ingestion: The pub-sub helps in handling log ingestion.
+   - Real-time monitoring:
+   - Replicating data: The pub-sub system can be used to distribute changes
+
+The pub-sub system and queues are similar because they deliver information that’s produced by the producer to the consumer.
+   The difference is that only one consumer consumes a message in the queue,
+   while there can be multiple consumers of the same message in a pub-sub system.
+
+Functional requirements: Create a topic / Write messages / Subscription / Read messages / Specify retention time / Delete messages
+Non-functional requirements: Scalable / highly available / Durability / Fault tolerance / Concurrent
+
+First design
+   Topic queue -> Message director <- Consumer queue
+Second design
+   producer -> cluster of brokers <- Consumer
+                 |            |
+          Cluster manager   Consumer manager -> storage
+   Acknowledgment / Retention time
+
+Broker will have multiple topics where each topic can have multiple partitions associated with it.
+   - Partitions contain messages encapsulated in segments.
+   - Segments help identify the start and end of a message using an offset address.
+   - a topic is a persistent sequence of messages stored in the local storage of the broker.
+Cluster manager
+   - Broker and topics registry
+   - Manage replication
+Consumer manager
+   - Verify the consumer
+   - Retention time management
+   - Message receiving options management:
+        two methods for consumers to get data:
+           > The first approach is that our system pushes the data to its consumers (result in overloading the consumers with continuous messages)
+           > The second is for consumers to request the system to read data from a specific topic.
+   - Allow multiple reads: The consumer manager stores the offset information of each consumer.
+                           We'll use a key-value to store offset information against each consumer.
+------------------------------------------------------------------------------------------------------------------------
+A rate limiter, as the name suggests, puts a limit on the number of requests a service fulfills
+A rate limiter is generally used as a defensive layer for services to avoid their excessive usage, whether intended or unintended.
+It also protects services against abusive behaviors that target the application layer, such as denial-of-service (DOS) attacks and brute-force password attempts.
+   - Preventing resource starvation
+   - Managing policies and quotas
+   - Controlling data flow
+   - Avoiding excess costs
+
+Types of throttling
+   - Hard throttling
+   - Soft throttling
+   - Elastic or dynamic throttling
+
+Where to place the rate limiter
+   - On the client side (this strategy is not safe because it can easily be tampered with by malicious activity)
+   - On the server side
+   - As middleware
+
+Two models for implementing a rate limiter
+   - A rate limiter with a centralized database
+      > there are a few drawbacks to this approach. It causes an increase in latency if an enormous number of requests hit the centralized database.
+      > Another extensive problem is the potential for race conditions in highly concurrent requests (or associated lock contention).
+   - A rate limiter with a distributed database
+      > The problem with this approach is that a client could exceed a rate limit—at least momentarily, while the state is being collected from everyone
+
+token bucket algorithm: a global counter
+based on throttle rules
+429 Too Many Requests / 503 service unavailable
+
+Race condition:
+    - locking mechanism can be used
+       - where one process can update the counter at a time while others wait for the lock to be released.
+       - Since this approach can cause a potential bottleneck, it significantly degrades performance and does not scale well.
+    - the 'set-then-get' approach
+       - avoiding the locking approach
+    -  the allowed quota is divided into multiple places and divide the load on them, or use sharded counters to scale an approach.
+
+A rate limiter should not be on the client’s critical path
+To avoid numerous computations in the client's critical path, we should divide the work into offline and online parts
+   - Initially, when a client’s request is received, the system will just check the respective count. If it is less than the maximum limit, the system will allow the client’s request.
+   - In the second phase, the system updates the respective count and cache offline.
+for millions of requests, this approach increases performance significantly.
+
+Algorithms for rate limiting
+   - Token bucket
+       > The bucket is periodically filled with tokens at a constant rate.
+       > Advantages: It is space efficient. The memory needed for the algorithm is nominal due to limited states.
+       > Disadvantages: token bucket can surpass the limit at the edges
+                        Choosing an optimal value for the essential parameters is a difficult task.
+   - Leaking bucket
+       > The algorithm process these requests at a constant rate in a first-in-first-out (FIFO) order / Inflow rate / constant Outflow rate
+         The algorithm will discard the incoming requests when the bucket reached its maximum limit
+       > Advantages: avoids the burst of requests, unlike the token bucket algorithm
+                     also space efficient
+       > Disadvantages: Determining an optimal bucket size and outflow rate is a challenge.
+   - Fixed window counter
+       > This algorithm divides the time into fixed intervals called windows and assigns a counter to each window.
+         When a specific window receives a request, the counter is incremented by one.
+         Once the counter reaches its limit, new requests are discarded in that window.
+       > Advantages: also space efficient
+       > Disadvantages: A consistent burst of traffic (twice the number of allowed requests per window) at the window edges could cause a potential decrease in performance.
+   - Sliding window log
+       > keeps track of each incoming request. When a request arrives, its arrival time is stored in a hash map, usually known as the log.
+         The requests are allowed depending on the size of the log and arrival time.
+       > Advantages: it doesn't suffer from the edge conditions, as compared to the fixed window counter algorithm.
+                     The algorithm doesn't suffer from the boundary conditions of fixed windows.
+       > Disadvantages: It consumes extra memory for storing additional information, the time stamps of incoming requests.
+   - Sliding window counter
+       > This algorithm takes into account both the fixed window counter and sliding window log algorithms to make the flow of requests more smooth.
+       > Advantages: also space efficient due to limited states
+                     It smooths out the bursts of requests and processes them with an approximate average rate based on the previous window.
+       > Disadvantages: This algorithm assumes that the number of requests in the previous window is evenly distributed, which may not always be possible.
+
+Burst: This refers to an increase of traffic in a unit time exceeding the defined limit.
+------------------------------------------------------------------------------------------------------------------------
+A messaging queue is an intermediate component between the interacting entities known as producers and consumers.
+A messaging queue has several advantages:
+   - Improved performance: asynchronous communication
+                           used to separate out slower operations from the critical path
+   - Better reliability: makes the system more fault tolerant
+   - Granular scalability: Asynchronous communication makes the system more scalable
+   - Easy decoupling
+   - Rate limiting: help absorb any load spikes and prevent services from becoming overloaded
+   - Priority queue
+
+Messaging queue use cases
+   - Sending many emails
+   - Data post-processing: substantially reduces client-perceived latency and enables the service to schedule the offline work
+                           at some appropriate time—probably late at night when the compute capacity is less busy
+   - Recommender systems
+
+core functionality
+A single-server messaging queue has the following drawbacks:
+   - High latency: acquires a lock to access the queue. So this mechanism becomes a bottleneck when many processes try to access the queue
+   - Low availability: Due to the lack of replication of the messaging queue
+   - Lack of durability:
+   - Scalability:
+extend the design of a single-server messaging queue to a distributed messaging queue
+
+Ordering of messages
+   - Best-effort ordering (Relaxed ordering gives us a higher throughput and lower latency)
+   - Strict ordering: Often, a unique identifier or time-stamp is used to mark a message when it's produced.
+One of the following three approaches can be used for ordering incoming messages:
+   - Monotonically increasing numbers: it doesn't guarantee that it will generate the correct order for the messages produced at the client side
+   - Causality-based sorting at the server side: messages are sorted based on the time stamp that was produced at the client side and are put in a queue accordingly
+   - Using time stamps based on synchronized clocks: get sequence numbers that fulfill double duty as sequence numbers and globally synchronized wall clock time stamps.
+                                                     Using this approach, our service can globally order messages across client sessions as well.
+Primarily, a queue is designed for first-in, first-out (FIFO) operations
+To minimize latency caused by the online sorting, we use a time-window approach.
+Online sorting means that we need to keep some data sorted as new data keeps coming in.
+
+Managing concurrency
+   - When multiple messages arrive at the same time:
+         > locking mechanism (neither scalable nor performant)
+         > Another solution is to serialize the requests using the system's buffer at both ends of the queue
+           so that the incoming messages are placed in an order, and consumer processes also receive messages in their arrival sequence.
+           a single application thread will put them in the queue (put and extract come to the same port) without any locking
+   - When multiple consumers request concurrently for a message.
+
+Queue data is replicated using either a primary-secondary or quorum-like system inside a cluster
+use data partitioning if the queue gets too long to fit on a server. We can use a consistent hashing-like scheme for this purpose,
+   or we may use a key-value store where the key might be the sequence numbers of the messages.
+
+auto-expand and auto-shrink the resources
+
+Front-end service:
+   - Request validation
+   - Authentication and authorization
+   - Caching
+   - Request dispatching
+   - Request deduplication: the most reliable one is to compute the hash (preferably SHA256) of the message content
+   - Usage data collection
+
+Back-end service:
+The message replication in a cluster on different hosts can be performed using one of the following two models:
+   - Primary-secondary model: internal cluster manager
+   - A cluster of independent hosts: external cluster manager
+
+the two types of cluster managers responsible for queue management:
+   - internal  cluster managers
+   - external cluster managers
+
+two ways to replicate messages in a queue residing on multiple hosts.
+   - Synchrounous replication
+   - Asynchrounous replication (comes with other problems such as replication lag and consistency issues)
+
+A special type of queue, called a dead-letter queue, can be provided to handle messages that aren't consumed
+   after the maximum number of processing attempts have been made by the consumer.
+
+Message deletion:
+   - The first option is to not delete a message after it’s consumed.
+     A job can then delete the message when the expiration conditions are met.
+     Apache Kafka mostly uses this idea where multiple processes can consume a message.
+   - The second approach also doesn't delete a message after it's consumed.
+     However, it's made invisible for some time via an attribute, for example, visibility_timeout.
+     The message is then deleted by the consumer via an API call.
+In both cases, the message being retrieved by the consumer is only deleted by the consumer.
+------------------------------------------------------------------------------------------------------------------------
+Task Scheduler: aids in fully utilizing the system’s resources, provides users with an uninterrupted execution experience
+   - Single-OS-based node
+   - Cloud computing services
+   - Large distributed systems
+Asynchronous requests are those that are not on a client's critical path and often have some delay tolerance.
+   Users request these tasks, and the system completes the tasks while the requester does not need to wait for the completion of the work.
+   Notifications about the final state of the task are communicated to the requester some time in the future.
+
+task scheduler / task scheduling
+   - Submit tasks
+   - Allocate resources
+   - Monitor task execution
+   - Efficient resource utilization
+   - Release resources
+   - Show task status
+
+Bounded waiting time
+Clients have to specify the type of the offered resource categories, such as Basic, Regular, or Premium.
+tasks can be of two types:
+   - Dependent tasks: must run in a sequence
+   - Independent tasks: can run in parallel
+
+The design of the task scheduler:
+   - Task submitter:
+   - Graph database (GDB): build and store a directed acyclic graph (DAG) of dependent tasks, topologically sorted by the task submitter,
+                           so that we can schedule tasks according to that DAG
+   - Batching and prioritization: After we store the tasks in the RDB, the tasks are grouped into batches.
+                                  Prioritization is based on the attributes of the tasks,
+                                  such as delay tolerance or the tasks with short execution cap, and so on.
+   - Distributed queue:
+   - Queue manager:
+   - Resource manager: pull tasks / assign resources / keeps track of the execution of each task and sends back their statuses to the queue manager
+   - Monitoring service:
+
+three categories for our tasks:
+   - Tasks that can't be delayed.
+   - Tasks that can be delayed.
+   - Tasks that need to be executed periodically (for example, every 5 minutes, or every hour, or every day).
+
+restore their state from a previous checkpoint
+Delay tolerance is the maximum amount of time a task execution could be delayed.
+peak time / off-peak time
+A cloud provider needs to have a target resources-to-demand ratio
+Task idempotency: An idempotent task produces the same result, no matter how many times we execute it.
+                  Idempotency enables us to simply re-execute a failed task.
+
+data center-level task scheduling needs a distributed solution because of multiple tenants and dispersed resources
+queue is a major building block of a task scheduler.
+the main job of the task scheduler is to set the priorities of the tasks for which we used a delay tolerance parameter
+the dependent tasks are executed in order by running the tasks according to DAG stored in the graph database
+------------------------------------------------------------------------------------------------------------------------
+The Sharded Counters
+heavy hitters problem: thousands of such images or videos are uploaded simultaneously by many celebrities, each with millions of followers
+The challenge is that writing takes more time than reading, and concurrent activity makes this problem harder.
+
+Managing millions of tweet likes requires many counters operating on many nodes.
+A single counter for each tweet posted by a celebrity is not enough to handle millions of users.
+   The solution to this problem is a sharded counter, also known as a distributed counter,
+   where each counter has a specified number of shards as needed. These shards run on different computational units in parallel.
+
+We can use a sharded counter for every scenario where we need scalable counting (such as Facebook posts and YouTube videos).
+API design for sharded counters:
+   - Create counter: followers_count and post_type (public or protected) are used to find an appropriate value for number_of_shards
+   - Write counter: a specific shard of the counter is incremented or decremented
+   - Read counter: fetches appropriate information from the datastore to collect value from all shards
+
+Many human-centered activities often have a long-tailed activity pattern
+dynamically expand or shrink the number of shards
+a post go viral on Twitter
+
+Burst of writes requests
+   - Round-robin selection
+   - Random selection
+   - Metrics-based selection: Requests to create shards for a specified counter using createCounter API are dispatched to geographically dispersed servers
+
+Manage read requests
+   - periodically reading all the shards of a counter and caching it should serve most of the use cases.
+   - By reducing the accumulation period, we can increase the accuracy of read values.
+
+Using sharded counters for the Top K problem
+   - calculating trends is one of the Top K problems for Twitter
+   - The sharded counter is the key to the above problem.
+   - Region-wise hashtag count: indicates the number of tweets with the same hashtag used within a specific geographical region
+   - A time window: indicates the amount of time during which tweets with specific tags are posted.
+   - Shards -> Location-based couters -> Global hashtag couter
+
+Under a relaxed consistency model
+Reliability: reduce the massive write request by mapping each write request to a particular shard.
+             the hit ratio increases, and the system’s reliability also increases.
+             periodically saves the computed counts in stable storage
+------------------------------------------------------------------------------------------------------------------------
+RESHADED Approach for System Design
+Requirements / Estimation / Storage schema (optional) / High-level design / API design / Detailed design / Evaluation / Distinctive component/feature
+------------------------------------------------------------------------------------------------------------------------

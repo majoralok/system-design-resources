@@ -1,0 +1,406 @@
+Fallback (provides an alternative solution during a service request failure)
+circuit breaker
+Sharding key / Partition kay
+    - Re-sharding data
+    - Celebrity problem
+    - Join and de-normalization
+
+support millions of users:
+    • Keep web tier stateless
+    • Build redundancy at every tier
+    • Cache data as much as you can
+    • Support multiple data centers
+    • Host static assets in CDN
+    • Scale your data tier by sharding
+    • Split tiers into individual services
+    • Monitor your system and use automation tools
+
+sorted by reverse chronological order
+fanout service (Fan-out is the distribution of messages by a service or message router to multiple users, often simultaneously)
+fanout worker
+
+authentication / rate limiting
+roll out the system / a recap of your design
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 4: Design A Rate Limiter
+
+throttle rules / rate limiter middleware / malicious actors
+API gateway / IP whitelisting
+Algorithms for rate limiting
+    • Token bucket
+        pre-defined capacity
+    • Leaking bucket
+    • Fixed window counter
+    • Sliding window log
+    • Sliding window counter
+
+at one minute interval / allows a burst of traffic for short periods
+increments the counter by one / reaches the pre-defined threshold
+the available quota / remove all the outdated timestamps
+rounded up or down
+
+In-memory cache / supports time-based expiration strategy
+fetches the counter
+
+two challenges in a distributed environment:
+    • Race condition
+    • Synchronization issue
+
+gracefully recover from exceptions
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 5: Design Consistent Hashing
+
+Consistent hashing (hash ring / virtual nodes or replicas / redistributed.)
+mitigate this problem
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 6: Design A Key-value Store
+
+Automatic scaling
+due to the space constraint
+stale data
+Data partition / Data replication / Write path / Read path
+
+Data partition
+    • Distribute data across multiple servers evenly.
+    • Minimize data movement when nodes are added or removed.
+
+Quorum consensus
+    Data replication can guarantee consistency for both read and write operations
+    If W + R > N, strong consistency is guaranteed because there must be at least one overlapping node that has the latest data to ensure consistency.
+        N = The number of replicas
+        W = A write quorum of size W
+        R = A read quorum of size R
+
+Consistency models:
+    • Strong consistency (usually achieved by forcing a replica not to accept new reads/writes until every replica has agreed on current write)
+    • Weak consistency
+    • Eventual consistency (this is a specific form of weak consistency. Given enough time, all updates are propagated, and all replicas are consistent.)
+
+    Dynamo and Cassandra adopt eventual consistency, which is our recommended consistency model for our key-value store.
+
+Inconsistency resolution: versioning / vector locks
+    detect conflicts and reconcile conflicts
+    A vector clock is a [server, version] pair associated with a data item
+
+Failure detection
+    gossip protocol (decentralized failure detection methods) - node membership list / heartbeat counter
+
+Handling temporary failures
+    'sloppy quorum' is used to improve availability (chooses the first W healthy servers for writes and first R healthy servers for reads on the hash ring. Offline servers are ignored)
+    hinted handoff (Since s2 is unavailable, reads and writes will be handled by s3 temporarily. When s2 comes back online, s3 will hand the data back to s2)
+
+Handling permanent failures
+    anti-entropy protocol
+    A hash tree or Merkle tree is used for inconsistency detection and minimizing the amount of data transferred
+
+Bloom filter
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 7: Design A Unique Id Generator In Distributed Systems
+
+generate unique IDs in distributed systems
+    • Multi-master replication: database auto_increment feature
+    • Universally unique identifier (UUID)
+    • Ticket server: centralized auto_increment feature in a single database server (Ticket Server)
+    • Twitter snowflake approach
+
+a few additional talking points:
+    • Clock synchronization - Network Time Protocol
+    • Section length tuning
+    • High availability - mission-critical
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 8: Design A Url Shortener
+
+REST-style APIs / restful API / HTTP redirection / URL redirecting
+301 Moved Permanently redirect status response code
+
+301 redirect vs 302 redirect
+    - 301 redirect: the browser caches the response, and subsequent requests for the same URL will not be sent to the URL shortening service
+    - 302 redirect: subsequent requests for the same URL will be sent to the URL shortening service first
+
+[0-9, a-z, A-Z], containing 10 + 26 + 26 = 62 possible characters.
+
+two types of hash functions for a URL shortener:
+    - Hash + collision resolution / bloom filters (a space-efficient probabilistic technique to test if an element is a member of a set.)
+    - base 62 conversion
+         base 62 is a way of using 62 characters for encoding. The mappings are:
+         0-0, ..., 9-9, 10-a, 11-b, ..., 35-z, 36-A, ..., 61-Z, where ‘a’ stands for 10, ‘Z’ stands for 61, etc.
+
+additional talking points:
+   • Rate limiter - malicious users / overwhelmingly large number of URL shortening requests
+   • Web server scaling - web tier is stateless
+   • Database scaling - Database replication and sharding
+   • Integrating an analytics solution
+   • Availability, consistency, and reliability
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 9: Design A Web Crawler
+
+A crawler is used for many purposes:
+   • Search engine indexing
+   • Web archiving
+   • Web mining
+   • Web monitoring
+
+with duplicate content
+the following characteristics:
+   • Scalability
+   • Robustness
+   • Extensibility
+Peak QPS = 2 * QPS
+
+Seed URLs / URL Frontier / DNS Resolver / HTML Downloader / Content Parser / Content Seen? / Content Storage / URL Extractor / URL Filter / URL Seen? / URL Storage
+potential infinite loops
+
+Depth-first search (DFS) vs Breadth-first search (BFS)
+prioritize URLs according to their page ranks, web traffic, update frequency, etc.
+
+Politeness - denial-of-service (DOS) attack
+Priority - measured by PageRank [10], website traffic, update frequency, etc.
+Freshness - A web crawler must periodically re-crawl downloaded pages to keep our data set fresh.
+
+Robots.txt called Robots Exclusion Protocol
+
+performance optimizations for HTML downloader
+    1. Distributed crawl
+    2. Cache DNS Resolver - updated periodically by cron jobs
+    3. Locality - Distribute crawl servers geographically
+    4. Short timeout
+
+Robustness - handle exceptions gracefully without crashing the system
+Extensibility - can be extended by plugging in new modules
+
+1. Redundant content - Hashes or checksums help to detect duplication
+2. Spider traps - infinite loop
+3. Data noise - advertisements, code snippets, spam URLs, etc.
+
+relevant talking points:
+   • Server-side rendering - generate links on the fly / retrieve dynamically generated links / server-side rendering (also called dynamic rendering) first before parsing a page
+   • Filter out unwanted pages
+   • Database replication and sharding - improve the data layer availability, scalability, and reliability.
+   • Horizontal scaling - The key is to keep servers stateless
+   • Availability, consistency, and reliability
+   • Analytics - data is key ingredient for fine-tuning
+
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 10: Design A Notification System
+
+Three types of notification formats: mobile push notification / SMS message / Email
+soft real-time system / slight delay is acceptable
+able to opt-out / opt-in
+mobile device tokens
+
+iOS push notification - Apple Push Notification Service (APNS)
+Android push notification - Firebase Cloud Messaging (FCM)
+SMS message - third party SMS services like Twilio, Nexmo
+Email - Sendgrid, Mailchimp
+
+easily plugging or unplugging of a third-party service
+set up automatic horizontal scaling
+Introduce message queues to decouple the system components / Message queues serve as buffers when high volumes of notifications
+
+fetch metadata such as setting from the cache or database / Workers pull notification events from message queues
+
+• Reliability
+    persists notification data in a database and implements a retry mechanism
+
+Notification setting (fine-grained control) / rate limiting / retry mechanism / event tracking (Notification metrics. Analytics service implements events tracking) / authentication (AppKey/appSecret pair)
+
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 11: Design A News Feed System
+
+sorted by reverse chronological order or any particular order / built by aggregating friends' posts in reverse chronological order
+DAU (Daily Active Users) / friends|followers
+
+Fanout service -> Message Queue -> Fanout Workers
+Two types of fanout models:
+    Fanout on write (also called push model) - news feed is pre-computed during write time
+                                               A new post is delivered to friends' cache immediately after it is published
+                                               hotkey problem
+    Fanout on read (also called pull model) - news feed is generated during read time
+                                              on-demand model
+    hybrid approach
+       For celebrities or users who have many friends/followers, we let followers pull news content on-demand to avoid system overload
+       Consistent hashing is a useful technique to mitigate the hotkey problem
+
+Graph databases are suited for managing friend relationship and friend recommendations
+
+Cache architecture / divide the cache tier into 5 layers
+   • News Feed: It stores IDs of news feeds.
+                only IDs are stored / think of the news feed cache as a <post_id, user_id>
+   • Content: It stores every post data. Popular content is stored in hot cache.
+   • Social Graph: It stores user relationship data.
+   • Action: It stores info about whether a user liked a post, replied a post, or took other actions on a post.
+   • Counters: It stores counters for like, reply, follower, following, etc.
+
+Scaling the database:
+    • Vertical scaling vs Horizontal scaling
+    • SQL vs NoSQL
+    • Master-slave replication
+    • Read replicas
+    • Consistency models
+    • Database sharding
+Other talking points:
+    • Keep web tier stateless
+    • Cache data as much as you can
+    • Support multiple data centers
+    • Lose couple components with message queues
+    • Monitor key metrics. For instance, QPS during peak hours and latency while users refreshing their news feed are interesting to monitor
+
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 12: Design A Chat System
+
+A startup app or massive scale / support attachment / 1 on 1 chat / group chat / Is end-to-end encryption required
+relay the message to the recipients / hold the messages for that recipient on the server
+HTTP protocol: keep-alive header allows a client to maintain a persistent connection with the chat service / reduces the number of TCP handshakes
+
+techniques are used to simulate a server-initiated connection:
+    - Polling: client periodically asks the server if there are messages available
+    - Long polling: client holds the connection open until there are actually new messages available or a timeout threshold has been reached
+    - WebSocket(ws): sending asynchronous updates from server to client (HTTP handshake / upgraded / bi-directional / persistent / use port 80 or 443)
+
+Stateless Services: manage the login, signup, user profile, etc
+Stateful Service: chat service / The service is stateful because each client maintains a persistent network connection to a chat server
+                  service discovery coordinates closely with the chat service
+Third-party integration: push notification
+
+concurrent connections / concurrent users
+a very rough figure
+
+Two types of data:
+    The first: generic data, such as user profile, setting, user friends list.
+               These data are stored in robust and reliable relational databases.
+    The second is unique to chat systems: chat history data / read/write pattern / The amount of data is enormous /
+                                          The read to write ratio is about 1:1 / not usually look up for old chats /
+                                          key-value stores
+
+Data models:
+    Message table for 1 on 1 chat: primary key is message_id,
+    Message table for group chat: The composite primary key is (channel_id, message_id) / Channel = group
+                                  channel_id is the partition key because all queries in a group chat operate in a channel
+    Message ID: IDs must be unique / NoSQL databases usually do not provide 'auto_increment' / use a global 64-bit sequence number generator like Snowflake
+                IDs should be sortable by time, meaning new rows have higher IDs than old ones
+
+Service discovery: to recommend the best chat server for a client based on the criteria like geographical location, server capacity, etc
+                   Apache Zookeeper (registers all the available chat servers and picks the best chat server)
+Message flows
+    1 on 1 chat flow
+    Message synchronization across multiple devices: cur_max_message_id, which keeps track of the latest message ID on the device
+    Small group chat flow: message sync queue
+
+Online presence
+    User login
+    User logout
+    User disconnection: heartbeat mechanism
+    Online status fanout: publish-subscribe model
+
+additional talking points:
+    • Extend the chat app to support media files such as photos and videos / Compression, cloud storage, and thumbnails
+    • End-to-end encryption
+    • Caching messages on the client-side is effective to reduce the data transfer between the client and server.
+    • Improve load time / cache users' data, channels, etc. for better load time
+    • Error handling
+        • The chat server error (service discovery (Zookeeper) will provide a new chat server)
+        • Message resent mechanism (Retry and queueing)
+
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 13: Design A Search Autocomplete System
+
+autocomplete / typeahead / search-as-you-type / incremental search
+also called 'design top k' or 'design top k most searched queries'
+
+• Data gathering service: It gathers user input queries and aggregates them in real-time.
+• Query service: Given a search query or prefix, return 5 most frequently searched terms.
+
+• Trie data structure (prefix tree)
+   • A trie is a tree-like data structure.
+   • The root represents an empty string.
+   • Each node stores a character and has 26 children, one for each possible character. To save space, we do not draw empty links.
+   • Each tree node represents a single word or a prefix string.
+
+   two optimizations:
+      1. Limit the max length of a prefix
+      2. Cache top search queries at each node
+
+• Data gathering service
+   • Users may enter billions of queries per day. Updating the trie on every query significantly slows down the query service.
+   • Top suggestions may not change much once the trie is built. Thus, it is unnecessary to update the trie frequently.
+   - Analytics Logs / Aggregators / Aggregated Data / Workers(servers that perform asynchronous jobs at regular intervals) / Trie Cache(weekly snapshot of the DB) / Trie DB(Key-value store)
+
+• Query service
+   - does not refresh the whole web page
+   - Browser caching
+   - Data sampling
+• Trie operations
+   - Create
+   - Update: Update the trie weekly
+   - Delete: filter layer
+• Scale the storage
+   - a naive way to shard is based on the first character. But this creates uneven distribution
+   - analyze historical data distribution pattern and apply smarter sharding logic
+
+follow up questions:
+   - support multiple languages: store Unicode characters in trie nodes
+   - support the trending (real-time) search queries
+      • Reduce the working data set by sharding.
+      • Change the ranking model and assign more weight to recent search queries.
+      • Data may come as streams, so we do not have access to all the data at once.
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 14: Design Youtube
+
+cloud services / video streaming
+Amazon's CDN CloudFront
+Video metadata / It is sharded and replicated to meet performance and high availability requirements
+blob storage - A Binary Large Object (BLOB) is a collection of binary data stored as a single entity in a database management system
+Video transcoding / video encoding
+bandwidth capabilities / higher|lower resolution
+
+video streaming flow / streaming protocol
+edge server (A CDN edge server is a strategically placed server that provides users with cached versions of static content from origin servers)
+
+Directed acyclic graph (DAG) model which defines tasks in stages so they can be executed sequentially or in parallel
+thumbnail images
+
+Speed optimization: parallelism everywhere
+message queues make the system more loosely coupled
+
+CDN ensures fast video delivery on a global scale
+long-tail distribution
+on-demand / content popularity / user access pattern
+large-scale system / a highly fault-tolerant system / handle errors gracefully and recover from them fast
+   • Recoverable error: retry
+   • Non-recoverable error: proper error code
+------------------------------------------------------------------------------------------------------------------------
++++Chapter 15: Design Google Drive
+
+a file storage and synchronization service
+storage server outage
+use Amazon S3(Amazon Simple Storage Service - object storage service) for storage
+
+Metadata database
+replicated in two separate geographical regions
+
+Sync conflicts: the first version that gets processed wins, and the version that gets processed later receives a conflict
+                presents both copies of the same file
+                has the option to merge both files or override one version with the other
+
+API servers: user authentication / managing user profile / updating file metadata
+Metadata cache: Some of the metadata are cached for fast retrieval
+Notification service: It is a publisher/subscriber system
+
+Memory caches adopt an eventual consistency model by default, which means different replicas might have different data.
+
+In SQL relational databases, ACID is natively supported. However, NoSQL databases do not support ACID properties by default.
+ACID properties must be programmatically incorporated in synchronization logic.
+
+downloads all the new blocks to reconstruct the file
+Notification service
+    • Long polling
+    • WebSocket: WebSocket provides a persistent connection between the client and the server. Communication is bi-directional.
+
+opt for long polling for the following two reasons:
+    • Communication for notification service is not bi-directional.
+    • WebSocket is suited for real-time bi-directional communication such as a chat app.
+
+Cold data / Cold storage like Amazon S3 glacier
+
+chunking, compression, and encryption logic are implemented in a centralized place: block servers.
+presence service: online/offline functionality/logic

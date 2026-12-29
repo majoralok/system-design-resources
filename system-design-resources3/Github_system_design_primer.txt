@@ -1,0 +1,442 @@
+expected read to write ratio
+requests per second
+
+线性一致性(Linearizability) --> 顺序一致性(Sequential consistency) --> 因果一致性(Casual consistency) --> 最终一致性(Eventual consistency)
+
+aim for maximal throughput with acceptable latency
+
+Strong consistency (replicated synchronously) --> Eventual consistency (replicated asynchronously) --> Weak consistency
+
+two complementary patterns to support high availability:
+    fail-over
+        Active-passive / master-slave
+        Active-active / master-master
+    replication
+        Master-slave
+        Master-master
+
+commodity machines
+Read replicas / Data federation (or functional partitioning) splits up databases by function / Object storage
+get bogged down / greater replication lag
+results in more cache hits due to improved cache locality
+write in parallel, increasing throughput
+
+Sharding / Common ways to shard a table of users is either through the user's last name initial or the user's geographic location / Re-balancing adds additional complexity
+De-normalization attempts to improve read performance at the expense of some write performance / Redundant copies of the data are written in multiple tables to avoid expensive joins
+reads can heavily outnumber writes
+
+SQL tuning / benchmark and profile / Set the NOT NULL constraint where applicable to improve search performance / Use good indices
+
+Popular items can skew the distribution, causing bottlenecks / Putting a cache in front of a database can help absorb uneven loads and spikes in traffic
+
+When to update the cache
+    Cache-aside
+    Write-through
+    Write-behind (write-back) / Add/update entry in cache. Asynchronously write entry to the data store, improving write performance
+    Refresh-ahead
+
+Cache-aside is also referred to as lazy loading. Only requested data is cached. / stale / time-to-live (TTL)
+cache invalidation / the source of truth such as the database
+
+consensus algorithms in distributed systems / two key principles: 1) two phase commit, and 2) quorum majority vote / Strong consistency
+    - Paxos
+    - Raft
+    - ZAB (ZooKeeper Atomic BoardCast)
+    - Gossip protocol (eventually consistency)
+------------------------------------------------------------------------------------------------------------------------
+
+cache hit / cache miss
+notifications don't need to be instant
+write to read ratio / Write-heavy
+back-of-the-envelope usage calculations
+
+NOT NULL / AUTO INCREMENT / PRIMARY KEY / FOREIGN KEY / UNIQUE / DEFAULT / CHECK
+do this asynchronously with a queue / places a job on a Queue such as RabbitMQ / Pulls from the Queue / Uses a Queue to asynchronously send out notifications
+storing the results as raw log files in the Object Store
+calculate aggregate monthly spending by category
+uses the Notification Service to let users know
+
+Master-Slave Replicas / SQL Read Replicas / SQL write master-slave failover / Master-slave replication
+tab delimited / Parse each log line
+address bottlenecks while evaluating alternatives and trade-offs / how to iteratively scale the initial design
+API server (application layer) / Web server (reverse proxy)
+
+Memory Cache such as Redis or Memcached
+Static content can be served from the Object Store such as Amazon S3 (Cloud Object Storage), which is cached on the CDN
+
+create a separate Analytics Database using a data warehousing solution such as Amazon Redshift (Cloud Data Warehouse) or Google BigQuery
+handling the unevenly distributed traffic and traffic spikes / the replicas are not bogged down with replicating writes
+------------------------------------------------------------------------------------------------------------------------
+
+Default setting / set a timed expiration
+tracks analytics of pages / Monthly visit stats
+Traffic is not evenly distributed / 10:1 read to write ratio
+
+use a managed Object Store such as Amazon S3 or a NoSQL document store / use a NoSQL key-value store
+creates an index / enforce uniqueness / speed up lookups
+Take the MD5 hash of
+    -- MD5 is a widely used hashing function that produces a 128-bit hash value
+    -- MD5 is uniformly distributed
+
+Base 62 (an encoding method with 62 characters) encode the MD5 hash
+Base 64 is another popular encoding but provides issues for urls because of the additional + and / characters
+
+Take the first 7 characters of the output /  possible values  / should be sufficient to handle our constraint of
+traffic for popular content should be handled by the Memory Cache
+------------------------------------------------------------------------------------------------------------------------
+
+Popular queries / expire/refresh
+use a least recently used (LRU) approach to expire older entries / Updates the cached entry's position to the front of the LRU list
+the cache is at capacity
+a cached entry / time to live (TTL)
+------------------------------------------------------------------------------------------------------------------------
+
+Store static content separately in an Object Store
+bottlenecks during peak hours / resulting in slow responses / downtime
+read-heavy vs write-heavy
+automatically spinning up and down servers / Add Autoscaling to provision capacity as needed
+unused instances / introduce complexity
+
+Batch compute offline
+Fanning out a tweet to all of your followers
+more read heavy than write heavy
+store media such as photos or videos on an Object Store
+The high volume of writes would overwhelm
+bandwidth intensive, ensure there is enough bandwidth to sustain high throughput
+connection pooling
+------------------------------------------------------------------------------------------------------------------------
+
+Handy conversion guide:
+   2.5 million seconds per month
+   1 request per second = 2.5 million requests per month
+   40 requests per second = 100 million requests per month
+   400 requests per second = 1 billion requests per month
+
+Spring Retry provides an ability to automatically re-invoke a failed operation.
+This is helpful where the errors may be transient (like a momentary network glitch).
+
+A materialized view is a pre-computed data set derived from a query specification (the SELECT in the view definition) and stored for later use.
+Because the data is pre-computed, querying a materialized view is faster than executing a query against the base table of the view.
+
+Rate limiting is a technique to limit network traffic to prevent users from exhausting system resources.
+Rate limiting makes it harder for malicious actors to overburden the system and cause attacks like Denial of Service (DoS).
+
+The Circuit Breaker design pattern is used to stop the request and response process if a service is not working.
+A circuit breaker acts as a proxy for operations that might fail. The proxy should monitor the number of recent failures that have occurred,
+and use this information to decide whether to allow the operation to proceed, or simply return an exception immediately.
+
+Graceful degradation is the ability of a computer, machine, electronic system or network to maintain limited functionality
+even when a large portion of it has been destroyed or rendered inoperative. The purpose of graceful degradation is to prevent catastrophic failure.
+
+Stop cascading failures. Fallbacks and graceful degradation. Fail fast and rapid recovery.
+
+Fallback: Use a different mechanism to achieve the same result.
+Fallback Mechanism: If a CDN fails, you should be able to detect it and start sending requests for resources from the original web server.
+
+Circuit Breaker status:
+   - open
+   - close
+   - trip
+   - half-open
+Circuit Breaker -> Fallback
+Hystrix: a library designed to control the interactions between these distributed services providing greater tolerance of latency and failure.
+------------------------------------------------------------------------------------------------------------------------
+Throttling Algorithms
+    - token bucket algorithm
+    - leaky bucket algorithm
+
+Guava RateLimiter
+    - SmoothBursty
+    - SmoothWarmingUp: has a warm-up period after the startup. It gradually increases the distribution rate to the configured value.
+
+Cache Problems
+    - Cache Penetration
+    - Cache Breakdown
+    - Cache Avalanche
+
+Bulkhead: Bulkhead pattern is a type of application design that is tolerant of failure.
+          In a bulkhead architecture, elements of an application are isolated into pools so that if one fails, the others will continue to function.
+
+Paxos (分布式一致性算法, 即一个分布式系统中的各个进程如何就某个值(决议)达成一致) is a family of protocols for solving consensus in a network of unreliable or fallible processors
+Multi-Paxos: Multi-paxos is an optimization on using Paxos for consecutive rounds, where you can skip one of the phases if you assume a stable leader.
+Raft is a consensus algorithm designed as an alternative to the Paxos family of algorithms. A distributed SQL database uses the Raft consensus algorithm for both leader election and data replication.
+Zab is a crash-recovery atomic broadcast algorithm we designed for the ZooKeeper coordination service. It uses a quorum of followers to act as its distributed memory, resilient to crash failures.
+------------------------------------------------------------------------------------------------------------------------
+全局唯一ID实现方案
+    - UUID
+        > 不易于存储：UUID太长, 16字节128位, 通常以36长度的字符串表示, 很多场景不适用
+        > 信息不安全：基于MAC地址生成UUID的算法可能会造成MAC地址泄露, 暴露使用者的位置
+        > 对MySQL索引不利：如果作为数据库主键, 在InnoDB引擎下, UUID的无序性可能会引起数据位置频繁变动, 严重影响性能, 可以查阅Mysql索引原理B+树的知识
+    - 数据库生成
+        > 强依赖DB, 当DB异常时整个系统不可用。虽然配置主从复制可以尽可能的增加可用性, 但是数据一致性在特殊情况下难以保证。主从切换时的不一致可能会导致重复发号
+        > ID发号性能瓶颈限制在单台MySQL的读写性能
+    - 使用redis实现
+        > INCR和INCRBY这样的自增原子命令
+        > Redis自身的单线程的特点所以能保证生成的ID肯定是唯一有序的
+        > 性能比较高，生成的数据是有序的，对排序业务有利
+        > 但是单机存在性能瓶颈, 无法满足高并发的业务需求, 所以可以采用集群的方式来实现, 增加了系统的配置复杂性
+    - 雪花算法 Snowflake
+        > Snowflake IDs, or snowflakes, are a form of unique identifier used in distributed computing.
+        > 64-bit: 在Java中SnowFlake算法生成的ID就是long来存储的
+        > 由于long基本类型在Java中是带符号的，最高位是符号位，正数是0，负数是1，所以id一般是正数，最高位是0
+        > 第1位占用1bit，其值始终是0，可看做是符号位不使用。
+        > 第2位开始的41位是时间戳，41-bit位可表示2^41个数，每个数代表毫秒，那么雪花算法可用的时间年限是(1L<<41)/(1000L360024*365)=69 年的时间。
+        > 中间的10-bit位可表示机器数，即2^10 = 1024台机器，但是一般情况下我们不会部署这么台机器。如果我们对IDC（互联网数据中心）有需求，还可以将10-bit分5-bit给IDC，分5-bit给工作机器。这样就可以表示32个IDC，每个IDC下可以有32台机器，具体的划分可以根据自身需求定义。
+        > 最后12-bit位是自增序列，可表示2^12 = 4096个数。
+        > 这样的划分之后相当于在一毫秒一个数据中心的一台机器上可产生4096个有序的不重复的ID。但是我们IDC和机器数肯定不止一个，所以毫秒内能生成的有序ID数是翻倍的。
+        > SnowFlake的优点是，整体上按照时间自增排序，并且整个分布式系统内不会产生ID碰撞(由数据中心ID和机器ID作区分)，并且效率较高，经测试，SnowFlake每秒能够产生26万ID左右
+        > 但是雪花算法强依赖机器时钟，如果机器上时钟回拨，会导致发号重复或者服务会处于不可用状态。如果恰巧回退前生成过一些ID，而时间回退后，生成的ID就有可能重复。
+          官方对于此并没有给出解决方案，而是简单的抛错处理，这样会造成在时间被追回之前的这段时间服务不可用
+------------------------------------------------------------------------------------------------------------------------
+布隆过滤器(Bloom Filter)
+    - 优点: 占用空间小，查询快
+    - 缺点: 有误判，删除困难
+    - 应用场景
+        > 网页爬虫对URL的去重: 避免爬取相同的URL地址
+        > 缓存击穿: 将已存在的缓存放到布隆中，当黑客访问不存在的缓存时迅速返回避免缓存及DB挂掉
+        > Key-Value系统: 在很多Key-Value系统中也使用了布隆过滤器来加快查询过程
+    - guava: com.google.common.hash.BloomFilter
+    - 误报率: 出现了False Positive的情况, 但Bloom Filter不会出现False Negative的情况
+------------------------------------------------------------------------------------------------------------------------
+摘要算法: A message digest algorithm or a hash function, is a procedure that maps input data of an arbitrary length to an output of fixed length
+    - 消息摘要算法的主要特征是加密过程不需要密钥，并且经过加密的数据无法被解密
+    - 只有输入相同的明文数据经过相同的消息摘要算法才能得到相同的密文
+    - 消息摘要算法主要应用在“数字签名”领域，作为对明文的摘要算法
+    - 著名的摘要算法有RSA公司的MD5算法和SHA-1算法及其大量的变体
+    - 特点
+        > 无论输入的消息有多长，计算出来的消息摘要的长度总是固定的
+        > 消息摘要看起来是“伪随机的”。也就是说对相同的信息求摘要结果相同
+        > 消息轻微改变生成的摘要变化会很大
+        > 只能进行正向的信息摘要，而无法从摘要中恢复出任何的消息，甚至根本就找不到任何与原信息相关的信息
+    - 应用
+        > 消息摘要算法最常用的场景就是数字签名以及数据(密码)加密了
+        > 一般平时做项目用的比较多的就是使用MD5对用户密码进行加密
+    - MD5
+        > JDK提供java.security.MessageDigest类实现MD5算法
+        > used hash function producing a 128-bit hash value
+    - SHA1 (Secure Hash Algorithm 1)
+        > JDK提供java.security.MessageDigest类实现SHA1算法
+        > produces a 160-bit (20-byte) hash value known as a message digest – typically rendered as 40 hexadecimal digits
+    - SHA-2 (Secure Hash Algorithm 2)
+        > SHA-256 is another name for SHA-2 and comes with a ton of bit-length variables stemming from the SHA-2 algorithm
+        > SHA-256 generates an almost-unique 256-bit (32-byte) signature for a text
+------------------------------------------------------------------------------------------------------------------------
+Symmetric algorithm: DES / Data Encryption Standard
+   - 因为DES使用56位密钥，以现代计算能力，24小时内即可被破解。虽然如此，在某些简单应用中，我们还是可以使用DES加密算法
+   - JDK javax.crypto
+Asymmetric algorithm: RSA (Public-key cryptography)
+------------------------------------------------------------------------------------------------------------------------
+Distributed Locks 分布式锁
+    Distributed locks are a very useful primitive in many environments where different processes must operate with shared resources in a mutually exclusive way.
+    - 线程锁：主要用来给方法、代码块加锁。当某个方法或代码使用锁，在同一时刻仅有一个线程执行该方法或该代码段。线程锁只在同一JVM中有效果，因为线程锁的实现在根本上是依靠线程之间共享内存实现的，比如synchronized是共享对象头，显示锁Lock是共享某个变量（state）。
+    - 进程锁：为了控制同一操作系统中多个进程访问某个共享资源，因为进程具有独立性，各个进程无法访问其他进程的资源，因此无法通过synchronized等线程锁实现进程锁。
+    - 分布式锁：当多个进程不在同一个系统中(比如分布式系统中控制共享资源访问)，用分布式锁控制多个进程对资源的访问。
+    - 实现方案:
+        基于数据库实现分布式锁
+            > 基于数据库表（锁表，很少使用）
+                最简单的方式可能就是直接创建一张锁表，然后通过操作该表中的数据来实现了。当我们想要获得锁的时候，就可以在该表中增加一条记录，想要释放锁的时候就删除这条记录。
+            > 乐观锁(基于版本号)
+                使用版本号实现乐观锁: 可以在数据初始化时指定一个版本号，每次对数据的更新操作都对版本号执行+1操作。并判断当前版本号是不是该数据的最新的版本号
+            > 悲观锁(基于排它锁)
+        基于redis实现分布式锁:
+            > 单个Redis实例：setnx(key,当前时间+过期时间) + Lua
+            > Redis集群模式：Redlock
+        基于zookeeper实现分布式锁
+            > 临时有序节点来实现的分布式锁, Curator
+                顺序节点
+                获得最小号得锁
+                节点监听机制
+        基于Consul实现分布式锁
+------------------------------------------------------------------------------------------------------------------------
+事务是一个程序执行单元，里面的所有操作要么全部执行成功，要么全部执行失败。
+在分布式系统中，这些操作可能是位于不同的服务中，那么如果也能保证这些操作要么全部执行成功要么全部执行失败呢？这便是分布式事务要解决的问题
+而分布式事务(Distributed Transaction)是指事务的参与者、支持事务的服务器、资源服务器以及事务管理器分别位于不同的分布式系统的不同节点之上
+
+刚性事务：分布式理论的CP，遵循ACID，对数据要求强一致性
+    - XA(eXtended Architecture)协议: 是一个基于数据库层面的分布式事务协议
+       事务管理器（Transaction Manager）和本地资源管理器（Resource Manager）
+       > 二阶提交协议（2PC）
+           所谓的两个阶段是指：第一阶段：准备阶段 (投票阶段) 和第二阶段：提交阶段（执行阶段）
+           简单而言：参与者（participant）用来管理资源，协调者（coordinator）用来协调事务状态
+           2PC只适用两个数据库（数据库实现了XA协议）之间；2PC有诸多问题和不便，在实践中一般很少使用。
+       > 三阶提交协议（3PC）
+            是对两段提交（2PC）的一种升级优化，3PC在2PC的第一阶段和第二阶段中插入一个准备阶段。保证了在最后提交阶段之前，各参与者节点的状态都一致
+            3PC并没有完美解决2PC的阻塞，也引入了新的问题（不一致问题），所以3PC很少会被真正的使用。
+    - Java事务规范
+       > JTA：Java事务API（Java Transaction API）是一个Java企业版的应用程序接口，在Java环境中，允许完成跨越多个XA资源的分布式事务。
+       > JTS：Java事务服务（Java Transaction Service）是J2EE平台提供了分布式事务服务的具体实现规范，j2ee服务器提供商根据JTS规范实现事务并提供JTA接口。
+柔性事务：分布式理论的AP，遵循BASE，允许一定时间内不同节点的数据不一致，但要求最终一致。
+    - 基于业务层
+       > TCC: TCC（Try-Confirm-Cancel）又被称补偿事务
+          TCC与2PC的思想很相似，事务处理流程也很相似，但2PC是应用于在DB层面，TCC则可以理解为在应用层面的2PC，是需要我们编写业务逻辑来实现。
+       > SAGA：Saga是由一系列的本地事务构成
+          每一个本地事务在更新完数据库之后，会发布一条消息或者一个事件来触发Saga中的下一个本地事务的执行。
+          如果一个本地事务因为某些业务规则无法满足而失败，Saga会执行在这个失败的事务之前成功提交的所有事务的补偿操作。
+          Saga的实现有很多种方式，其中最流行的两种方式是：基于事件的方式和基于命令的方式。
+          Saga是分布式事务领域最有名气的解决方案之一
+    - 最终一致性
+       > 消息表
+          核心思路是将分布式事务拆分成本地事务进行处理
+       > 消息队列
+          基于MQ的分布式事务方案其实是对本地消息表的封装，将本地消息表基于MQ内部，其他方面的协议基本与本地消息表一致。
+       > 最大努力通知
+          最大努力通知也称为定期校对，是对MQ事务方案的进一步优化。它在事务主动方增加了消息校对的接口，
+          如果事务被动方没有接收到消息，此时可以调用事务主动方提供的消息校对的接口主动获取。
+
+Seata: Simple Extensible Autonomous Transaction Architecture / A distributed transaction solution with high performance and ease of use for microservices architecture.
+------------------------------------------------------------------------------------------------------------------------
+分布式缓存(Distributed cache)：指的是与应用分离的缓存组件或服务，其最大的优点是自身就是一个独立的应用，与本地应用隔离，多个应用可直接的共享缓存
+
+memcached缓存
+    - 客户端做路由的原理非常简单，应用服务器在每次存取某key的value时，通过某种算法把key映射到某台memcached服务器nodeA上，因此这个key所有操作都在nodeA上
+    - memcached客户端采用一致性hash算法作为路由策略
+    - memcached仅支持基础的key-value键值对类型数据存储
+    - 对于key-value信息，最好不要超过1m的大小
+    - 同时信息长度最好相对是比较均衡稳定的，这样能够保障最大限度的使用内存
+    - memcached采用的LRU清理策略，合理甚至过期时间，提高命中率
+
+Redis缓存
+    - Redis是一款内存高速缓存数据库。Redis全称为：Remote Dictionary Server（远程数据服务），使用C语言编写
+    - Redis是一个key-value存储系统（键值存储系统），支持丰富的数据类型，如：string, list, set, sorted set, hash
+    - 基于内存，可持久化
+    - Redis使用单线程的I/O复用模型
+    - Redis一共支持四种持久化方式
+       > 定时快照方式(snapshot)
+       > 基于语句追加文件的方式(aof)
+          每条会使Redis内存数据发生改变的命令都会追加到一个log文件中，也就是说这个log文件就是Redis的持久化数据
+          aof的方式的主要缺点是追加log文件可能导致体积过大，当系统重启恢复数据时如果是aof的方式则加载数据会非常慢
+    - Redis Cluster是一个实现了分布式且允许单点故障的Redis高级版本，它没有中心节点，具有线性可伸缩的功能
+    - Jedis: Redis Java client
+    - 应用场景
+       > 常驻内存的缓存，速度非常快
+       > 排行榜（leader board）按照得分进行排序
+       > 进行各种数据统计的用途是非常广泛的，比如想知道什么时候封锁一个IP地址
+       > Pub/Sub：在更新中保持用户对数据的映射是系统中的一个普遍任务。Redis的pub/sub功能使用了SUBSCRIBE、UNSUBSCRIBE和PUBLISH命令，让这个变得更加容易。
+       > 队列
+
+Redis发布订阅(pub/sub)是一种消息通信模式：发送者(pub)发送消息，订阅者(sub)接收消息。
+Redis的SUBSCRIBE命令可以让客户端订阅任意数量的频道，每当有新信息发送到被订阅的频道时，信息就会被发送给所有订阅指定频道的客户端。
+Redis有两种发布/订阅模式：
+   - 基于频道(Channel)的发布/订阅
+       > 底层是通过字典（图中的pubsub_channels）实现的，这个字典就用于保存订阅频道的信息：字典的键为正在被订阅的频道，而字典的值则是一个链表，链表中保存了所有订阅这个频道的客户端
+   - 基于模式(Pattern)的发布/订阅
+       > 一个带有频道和模式的例子，其中tweet.shop.*模式匹配了tweet.shop.kindle频道和tweet.shop.ipad频道，并且有不同的客户端分别订阅它们三个
+       > 通配符中?表示1个占位符，*表示任意个占位符(包括0)，?*表示1个以上占位符
+
+最大缓存设置多大: 我会建议把缓存容量设置为总数据量的15%到30%，兼顾访问性能和内存空间开销。
+------------------------------------------------------------------------------------------------------------------------
+remains operational under normal conditions
+high reliability contributes to high availability
+Two standard measures of its efficiency:
+    - response time (or latency)
+    - throughput (or bandwidth)
+
+network topology / network load / its variation / the possible heterogeneity of the software and hardware components involved in data processing and routing
+Serviceability or manageability is the simplicity and speed with which a system can be repaired or maintained
+
+Load Balancing Algorithms
+    - Least Connection Method
+    - Least Response Time Method
+    - Least Bandwidth Method
+    - Round Robin Method
+    - Weighted Round Robin Method
+    - IP Hash
+------------------------------------------------------------------------------------------------------------------------
+The load balancer can be a single point of failure -> Redundant Load Balancers
+Cache Invalidation
+    - Write-through cache: Under this scheme, data is written into the cache and the corresponding database at the same time
+                           write through minimizes the risk of data loss
+                           But has the disadvantage of higher latency for write operations
+    - Write-around cache: data is written directly to permanent storage, bypassing the cache
+    - Write-back cache: Under this scheme, data is written to cache alone and completion is immediately confirmed to the client
+
+Cache eviction policies
+    - First In First Out (FIFO)
+    - Last In First Out (LIFO)
+    - Least Recently Used (LRU)
+    - Most Recently Used (MRU)
+    - Least Frequently Used (LFU)
+    - Random Replacement (RR)
+------------------------------------------------------------------------------------------------------------------------
+Partitioning Methods
+    - Horizontal partitioning: In this scheme, we put different rows into different tables
+                               range based sharding
+                               But the partitioning scheme will lead to unbalanced servers
+    - Vertical Partitioning: In this scheme, we divide our data to store tables related to a specific feature in their own server
+    - Directory Based Partitioning: A loosely coupled approach to work around issues mentioned in the above schemes is to create
+                                    a lookup service which knows your current partitioning scheme and abstracts it away from the DB access code
+
+Partitioning Criteria
+    - Key or Hash-based partitioning: changing the hash function which would require redistribution of data and downtime for the service.
+                                      A workaround for this problem is to use Consistent Hashing
+    - List partitioning
+    - Round-robin partitioning: With 'n' partitions, the 'i' tuple is assigned to partition (i mod n)
+    - Composite partitioning: Under this scheme, we combine any of the above partitioning schemes to devise a new scheme.
+                              For example, first applying a list partitioning scheme and then a hash based partitioning.
+                              Consistent hashing could be considered a composite of hash and list partitioning
+                              where the hash reduces the key space to a size that can be listed.
+
+Common Problems of Sharding
+    - Joins and De-normalization: joins will not be performance efficient
+                                  A common workaround for this problem is to denormalize the database
+                                  But the service now has to deal with all the perils of de-normalization such as data inconsistency
+    - Referential integrity: trying to enforce data integrity constraints such as foreign keys in a sharded database can be extremely difficult
+                             have to enforce it in application code
+    - Re-balancing: The data distribution is not uniform
+                    There is a lot of load on a shard
+------------------------------------------------------------------------------------------------------------------------
+Indexes can be created using one or more columns of a database table,
+An index can dramatically speed up data retrieval but may itself be large due to the additional keys, which slow down data insertion & update
+adding unnecessary indexes on tables should be avoided and indexes that are no longer used should be removed.
+------------------------------------------------------------------------------------------------------------------------
+Redundancy and Replication
+
+create duplicate or redundant copies of the file to solve this problem of losing data
+the system can failover to the other one
+Replication means sharing information to ensure consistency between redundant resources
+------------------------------------------------------------------------------------------------------------------------
+SQL vs. NoSQL
+
+Relational databases are structured and have predefined schemas
+Non-relational databases are unstructured, distributed, and have a dynamic schema
+
+the most common types of NoSQL:
+    - Key-Value Stores
+    - Document Databases
+    - Wide-Column Databases
+    - Graph Databases
+
+In a NoSQL database, queries are focused on a collection of documents. Sometimes it is also called UnQL (Unstructured Query Language).
+NoSQL databases are horizontally scalable / Any cheap commodity hardware or cloud instances can host NoSQL databases
+A lot of NoSQL technologies also distribute data across servers automatically
+
+Reasons to use SQL database:
+    - We need to ensure ACID compliance
+    - Your data is structured and unchanging
+Reasons to use NoSQL database
+    - Storing large volumes of data that often have little to no structure
+    - Making the most of cloud computing and storage
+    - Rapid development
+------------------------------------------------------------------------------------------------------------------------
+Consistent hashing
+   - the real data is essentially randomly distributed and thus may not be uniform. It may make the keys on caches unbalanced.
+virtual replicas
+   - Instead of mapping each cache to a single point on the ring, we map it to multiple points on the ring, i.e. replicas.
+     This way, each cache is associated with multiple portions of the ring.
+------------------------------------------------------------------------------------------------------------------------
+Ajax Polling
+   - the client repeatedly polls (or requests) a server for data, and waits for the server to respond with data
+   - The problem with Polling is that the client has to keep asking the server for any new data.
+     As a result, a lot of responses are empty, creating HTTP overhead.
+HTTP Long-Polling
+   - a variation of the traditional polling technique that allows the server to push information to a client whenever the data is available
+   - the server may not respond immediately. That's why this technique is sometimes referred to as a 'Hanging GET'
+   - Each Long-Poll request has a timeout. The client has to reconnect periodically after the connection is closed due to timeouts
+WebSockets
+   - WebSocket provides Full duplex communication channels over a single TCP connection
+   - two-way (bi-directional) ongoing conversation
+   - provides a persistent connection to start sending data at any time
+   - WebSocket handshake
+Server-Sent Events
+   - Under SSEs the client establishes a persistent and long-term connection with the server
+   - SSEs are best when we need real-time traffic from the server to the client or if the server is generating data in a loop and will be sending multiple events to the client.
