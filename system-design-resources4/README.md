@@ -2,7 +2,7 @@
 
 **List of books, newsletters, people and more!**
 
-Investing in yourself is a great investment anytime! I am sharing with you my personally curated resources to level up and grow to become a great engineering leader in 2024! 
+Investing in yourself is a great investment anytime! I am sharing with you my personally curated resources to level up and grow to become a great engineering leader in 2024!
 
 Topics span from software engineering, system design, data engineering, leadership, management and all the way to product and business.
 
@@ -27,7 +27,7 @@ Important: Before you choose which resources you wish to go more in detail, I su
 - Building Microservices: Designing Fine-Grained Systems by Sam Newman
 - Fundamentals of Software Architecture by Neal Ford and Mark Richards
 - Software Architecture: The Hard Parts by Neal Ford, Mark Richards, Pramod Sadalage and Zhamak Dehghani
-- Learn System Design in a Hurry, (Helping FAANG+ Software Engineering candidates land their dream job) by Evan King  
+- Learn System Design in a Hurry, (Helping FAANG+ Software Engineering candidates land their dream job) by Evan King
 
 **List of blogs**
 
