@@ -139,7 +139,7 @@ These are the best resources for System Design on the Internet.
 - [Lumiere](https://www.arxiv.org/abs/2401.12945)
 
 
-## 
+##
 ## API Design
 
 - [API Design at Airbnb](https://medium.com/airbnb-engineering/building-services-at-airbnb-part-1-c4c1d8fa811b)
